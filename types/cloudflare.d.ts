@@ -1,5 +1,16 @@
 declare module "cloudflare:workers" {
-  export const env: { DB?: D1Database; [key: string]: unknown };
+  export const env: { DB?: D1Database; MEDIA?: R2Bucket; [key: string]: unknown };
+}
+
+interface R2ObjectBody {
+  arrayBuffer(): Promise<ArrayBuffer>;
+  httpMetadata?: { contentType?: string };
+}
+
+interface R2Bucket {
+  put(key: string, value: ArrayBuffer | ArrayBufferView | string | ReadableStream | Blob, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<R2ObjectBody | null>;
+  delete(key: string): Promise<void>;
 }
 
 interface Fetcher {

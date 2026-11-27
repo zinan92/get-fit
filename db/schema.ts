@@ -205,3 +205,116 @@ export const runtimeState = sqliteTable("runtime_state", {
   revision: integer("revision").notNull().default(0),
   ...timestamps,
 });
+
+// --- V2 Human + Agent Co-Managed Workbench Tables ---
+
+export const wbMembers = sqliteTable("wb_members", {
+  id: text("id").primaryKey(),
+  accessToken: text("access_token").notNull(),
+  pinHash: text("pin_hash"),
+  displayName: text("display_name").notNull(),
+  avatarText: text("avatar_text").notNull().default("M"),
+  status: text("status").notNull().default("active"),
+  goal: text("goal").notNull().default("减脂塑形"),
+  heightCm: real("height_cm"),
+  weightKg: real("weight_kg"),
+  targetKcal: integer("target_kcal").notNull().default(1700),
+  targetProteinG: integer("target_protein_g").notNull().default(110),
+  targetCarbsG: integer("target_carbs_g").notNull().default(170),
+  targetFatG: integer("target_fat_g").notNull().default(55),
+  sessionsPerWeek: integer("sessions_per_week").notNull().default(3),
+  injuryNotes: text("injury_notes").notNull().default(""),
+  allergyNotes: text("allergy_notes").notNull().default(""),
+  coachNotes: text("coach_notes").notNull().default(""),
+  updatedBy: text("updated_by").notNull().default("coach"),
+  ...timestamps,
+}, (table) => ({
+  accessTokenIndex: uniqueIndex("wb_members_access_token_idx").on(table.accessToken),
+}));
+
+export const wbTrainingDays = sqliteTable("wb_training_days", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => wbMembers.id),
+  localDate: text("local_date").notNull(),
+  title: text("title").notNull(),
+  dayType: text("day_type").notNull().default("training"),
+  exercisesJson: text("exercises_json").notNull().default("[]"),
+  plannedMealsJson: text("planned_meals_json").notNull().default("[]"),
+  dailyKcalTarget: integer("daily_kcal_target"),
+  coachTip: text("coach_tip").notNull().default(""),
+  sourceRef: text("source_ref").notNull().default(""),
+  updatedBy: text("updated_by").notNull().default("agent"),
+  ...timestamps,
+}, (table) => ({
+  memberDateIndex: uniqueIndex("wb_training_days_member_date_idx").on(table.memberId, table.localDate),
+}));
+
+export const wbMealLogs = sqliteTable("wb_meal_logs", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => wbMembers.id),
+  localDate: text("local_date").notNull(),
+  mealType: text("meal_type").notNull().default("lunch"),
+  mealTime: text("meal_time").notNull().default(""),
+  photoKey: text("photo_key"),
+  status: text("status").notNull().default("calculated"),
+  itemsJson: text("items_json").notNull().default("[]"),
+  totalKcal: integer("total_kcal").notNull().default(0),
+  proteinG: real("protein_g").notNull().default(0),
+  carbsG: real("carbs_g").notNull().default(0),
+  fatG: real("fat_g").notNull().default(0),
+  note: text("note").notNull().default(""),
+  coachFeedback: text("coach_feedback").notNull().default(""),
+  loggedBy: text("logged_by").notNull().default("agent"),
+  calculatedBy: text("calculated_by"),
+  ...timestamps,
+});
+
+export const wbCheckins = sqliteTable("wb_checkins", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => wbMembers.id),
+  localDate: text("local_date").notNull(),
+  itemKey: text("item_key").notNull(),
+  itemType: text("item_type").notNull().default("exercise"),
+  completed: integer("completed").notNull().default(1),
+  note: text("note").notNull().default(""),
+  ...timestamps,
+}, (table) => ({
+  memberDateItemIndex: uniqueIndex("wb_checkins_member_date_item_idx").on(table.memberId, table.localDate, table.itemKey),
+}));
+
+export const wbFeedback = sqliteTable("wb_feedback", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => wbMembers.id),
+  localDate: text("local_date").notNull(),
+  painLevel: text("pain_level").notNull().default("none"),
+  energyLevel: text("energy_level").notNull().default("normal"),
+  hungerLevel: text("hunger_level").notNull().default("normal"),
+  note: text("note").notNull().default(""),
+  ...timestamps,
+}, (table) => ({
+  memberDateIndex: uniqueIndex("wb_feedback_member_date_idx").on(table.memberId, table.localDate),
+}));
+
+export const wbReviews = sqliteTable("wb_reviews", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => wbMembers.id),
+  periodType: text("period_type").notNull().default("weekly"),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date").notNull(),
+  title: text("title").notNull().default("阶段复盘"),
+  summary: text("summary").notNull(),
+  highlightsJson: text("highlights_json").notNull().default("[]"),
+  nextAdjustments: text("next_adjustments").notNull().default(""),
+  authorType: text("author_type").notNull().default("agent"),
+  ...timestamps,
+});
+
+export const wbActivityLogs = sqliteTable("wb_activity_logs", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id"),
+  actorType: text("actor_type").notNull(),
+  action: text("action").notNull(),
+  summary: text("summary").notNull(),
+  payloadJson: text("payload_json").notNull().default("{}"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});

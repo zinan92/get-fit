@@ -6,11 +6,15 @@ import { decryptSecret, hydrateStore, persistStore } from "../server/api/persist
 import { purgeDueDeletions } from "../server/api/retention";
 import { createMemoryStore } from "../server/api/store";
 import type { ApiEnv, DeliveryLogRecord } from "../server/api/types";
+import { handleWorkbenchApi } from "../server/workbench/handlers";
+import { handleMcpAndOAuth } from "../server/workbench/mcp";
 
 interface Env {
   ASSETS: Fetcher;
   DB?: D1Database;
+  MEDIA?: R2Bucket;
   QUEUE?: Queue;
+  AGENT_API_KEY?: string;
   DATA_ENCRYPTION_KEY?: string;
   WECHAT_TEMPLATE_ID?: string;
   COACH_TOKEN?: string;
@@ -43,6 +47,15 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === "/mcp" || url.pathname.startsWith("/.well-known/oauth") || url.pathname.startsWith("/oauth/")) {
+      const mcpResponse = await handleMcpAndOAuth(request, env);
+      if (mcpResponse) return mcpResponse;
+    }
+
+    if (url.pathname.startsWith("/api/v2/")) {
+      return handleWorkbenchApi(request, env);
+    }
 
     if (url.pathname.startsWith("/api/")) {
       try {
